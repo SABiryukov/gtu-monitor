@@ -18,7 +18,7 @@ import java.util.List;
 @Slf4j
 public class FileProcessingService {
 
-    private final ExcelParserService excelParserService;
+    private final ExcelParserService parserService;
     private final EquipmentDataRepository dataRepository;
 
     @Value("${app.excel.folder.path}")
@@ -40,23 +40,25 @@ public class FileProcessingService {
             return;
         }
 
-        // Теперь ищем CSV файлы
         File[] files = folder.listFiles((dir, name) ->
-                name.toLowerCase().endsWith(".csv"));
+                name.toLowerCase().endsWith(".xlsx") ||
+                        name.toLowerCase().endsWith(".xls"));
 
         if (files == null || files.length == 0) {
-            log.info("📭 Нет CSV-файлов в папке");
+            log.info("📭 Нет Excel-файлов в папке");
             return;
         }
 
         for (File file : files) {
             try {
                 log.info("⚙️ Обрабатываем файл: {}", file.getName());
-                List<EquipmentData> parsedData = excelParserService.parseCSVFile(file, file.getName());
+                List<EquipmentData> parsedData = parserService.parseExcel(file, file.getName());
                 dataRepository.saveAll(parsedData);
                 log.info("✅ Файл {} обработан, записей: {}", file.getName(), parsedData.size());
             } catch (IOException e) {
                 log.error("🔥 Ошибка чтения {}: {}", file.getName(), e.getMessage());
+            } catch (Exception e) {
+                log.error("🔥 Ошибка при обработке {}: {}", file.getName(), e.getMessage());
             }
         }
     }
